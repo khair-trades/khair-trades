@@ -1,0 +1,11 @@
+name: Khair Trades daily
+on:
+  schedule:
+    - cron: "15 0 * * *"
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 daily_check.py
