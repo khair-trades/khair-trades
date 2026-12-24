@@ -53,6 +53,14 @@ def main():
     for symbol, days in data.items():
         signal, trades = analyse(days, start)
         print(f"\n{symbol[:3]}: {signal}  price {days[-1][1]:,.2f}")
+        price = days[-1][1]
+        closes = [p for _, p in days]
+        if signal in ("BUY", "HOLD"):
+            level = min(closes[-20:])
+            print(f"  SELL if a day closes below {level:,.2f} ({100 * (level / price - 1):+.1f}%)")
+        else:
+            level = max(closes[-50:])
+            print(f"  BUY if a day closes above {level:,.2f} ({100 * (level / price - 1):+.1f}%)")
         if signal == "HOLD" and not (trades and trades[-1][1] is None):
             print("  Trend began before your test: stay out")
         for buy, sell in trades:
