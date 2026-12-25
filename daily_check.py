@@ -50,8 +50,20 @@ def main():
             f.write(str(start))
     print("KHAIR TRADES (pretend money)")
     print("Prices up to close of", date(data["BTCUSDT"][-1][0]))
+    results = {s: analyse(days, start) for s, days in data.items()}
+    for symbol, (signal, trades) in results.items():
+        if signal == "BUY":
+            print(f"\n\U0001F7E2 BUY {symbol[:3]}")
+        elif signal == "SELL" and any(sell and sell[0] == data[symbol][-1][0]
+                                      for _, sell in trades):
+            print(f"\n\U0001F534 SELL {symbol[:3]}")
+    total = 0
     for symbol, days in data.items():
-        signal, trades = analyse(days, start)
+        signal, trades = results[symbol]
+        money = 25000.0
+        for buy, sell in trades:
+            money *= 1 + change(buy[1], (sell or days[-1])[1]) / 100
+        total += money
         print(f"\n{symbol[:3]}: {signal}  price {days[-1][1]:,.2f}")
         price = days[-1][1]
         closes = [p for _, p in days]
@@ -67,6 +79,7 @@ def main():
             end = sell or days[-1]
             status = f"sold {date(sell[0])}" if sell else "still open"
             print(f"  bought {date(buy[0])}, {status}: {change(buy[1], end[1]):+.1f}%")
+    print(f"\nDEMO WALLET: N{total:,.0f} (started N100,000, {total / 1000 - 100:+.1f}%)")
 
 if __name__ == "__main__":
     main()
