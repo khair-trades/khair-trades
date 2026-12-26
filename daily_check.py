@@ -35,6 +35,29 @@ def date(t):
 def change(buy, now):
     return 100 * (now * (1 - FEE) / (buy / (1 - FEE)) - 1)
 
+def wallet(data, results):
+    total = 0
+    for symbol, days in data.items():
+        money = 25000.0
+        for buy, sell in results[symbol][1]:
+            money *= 1 + change(buy[1], (sell or days[-1])[1]) / 100
+        total += money
+    return total
+
+def weekly(data, results, start):
+    week_ago = {s: days[:-7] for s, days in data.items()}
+    before = wallet(week_ago, {s: analyse(d, start) for s, d in week_ago.items()})
+    cutoff = data["BTCUSDT"][-8][0]
+    trades = [t for _, ts in results.values() for t in ts]
+    closed = [(b, x) for b, x in trades if x]
+    wins = sum(change(b[1], x[1]) > 0 for b, x in closed)
+    print("\n--- WEEKLY SUMMARY ---")
+    print(f"New buys this week: {sum(b[0] > cutoff for b, _ in trades)}")
+    print(f"Sells this week: {sum(x[0] > cutoff for _, x in closed)}")
+    print(f"Open trades now: {len(trades) - len(closed)}")
+    print(f"Closed since start: {len(closed)} (wins {wins}, losses {len(closed) - wins})")
+    print(f"Wallet change this week: N{wallet(data, results) - before:+,.0f}")
+
 def main():
     try:
         data = {s: get_days(s) for s in ("BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT")}
@@ -57,13 +80,9 @@ def main():
         elif signal == "SELL" and any(sell and sell[0] == data[symbol][-1][0]
                                       for _, sell in trades):
             print(f"\n\U0001F534 SELL {symbol[:3]}")
-    total = 0
+    total = wallet(data, results)
     for symbol, days in data.items():
         signal, trades = results[symbol]
-        money = 25000.0
-        for buy, sell in trades:
-            money *= 1 + change(buy[1], (sell or days[-1])[1]) / 100
-        total += money
         print(f"\n{symbol[:3]}: {signal}  price {days[-1][1]:,.2f}")
         price = days[-1][1]
         closes = [p for _, p in days]
@@ -80,6 +99,8 @@ def main():
             status = f"sold {date(sell[0])}" if sell else "still open"
             print(f"  bought {date(buy[0])}, {status}: {change(buy[1], end[1]):+.1f}%")
     print(f"\nDEMO WALLET: N{total:,.0f} (started N100,000, {total / 1000 - 100:+.1f}%)")
+    if time.gmtime().tm_wday == 6:          # Sunday
+        weekly(data, results, start)
 
 if __name__ == "__main__":
     main()
