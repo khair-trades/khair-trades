@@ -88,7 +88,9 @@ def main():
         closes = [p for _, p in days]
         if signal in ("BUY", "HOLD"):
             level = min(closes[-20:])
-            print(f"  SELL if a day closes below {level:,.2f} ({100 * (level / price - 1):+.1f}%)")
+            if trades and trades[-1][1] is None:
+                print(f"  ENTRY {trades[-1][0][1]:,.2f}")
+            print(f"  SL {level:,.2f} on daily close ({100 * (level / price - 1):+.1f}%)")
         else:
             level = max(closes[-50:])
             print(f"  BUY if a day closes above {level:,.2f} ({100 * (level / price - 1):+.1f}%)")
