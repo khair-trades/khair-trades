@@ -57,6 +57,14 @@ def weekly(data, results, start):
     print(f"Open trades now: {len(trades) - len(closed)}")
     print(f"Closed since start: {len(closed)} (wins {wins}, losses {len(closed) - wins})")
     print(f"Wallet change this week: N{wallet(data, results) - before:+,.0f}")
+    print("\n--- MARKET THIS WEEK (daily closes) ---")
+    for symbol, days in data.items():
+        week = [p for _, p in days[-8:]]
+        move = 100 * (week[-1] / week[0] - 1)
+        mood = "bullish" if move > 2 else "bearish" if move < -2 else "sideways"
+        print(f"\n{symbol[:3]} was {mood}: {week[0]:,.2f} to {week[-1]:,.2f} ({move:+.1f}%)")
+        print(f"  {date(days[-8][0])} to {date(days[-1][0])}")
+        print(f"  Lowest close {min(week):,.2f}, highest {max(week):,.2f}")
 
 def main():
     try:
